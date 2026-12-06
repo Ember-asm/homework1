@@ -70,8 +70,20 @@ static uint8_t strip_eol(char *buf, uint16_t len) {
 }
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size) {
 	if (huart -> Instance == USART1) {
+		uint8_t k = 0, s;
 		if (rx_state == 1) {
-			rx_len1 = strip_eol(rx_buf1, Size);
+			while (k < Size && rx_buf1[k] != '\n') {
+				k ++;
+			}
+			rx_len1 = k;
+			s = k + 1;
+			if (s < Size) {
+				memcpy(rx_buf2, &rx_buf1[s], Size-s);
+				rx_len2 = strip_eol(rx_buf2, Size-s);
+				rx_state = 2;
+				both_ready = 1;
+				return;
+			}
 			rx_state = 2;
 			HAL_UARTEx_ReceiveToIdle_DMA(&huart1, (uint8_t*)rx_buf2, sizeof(rx_buf2));			
 		} else if (rx_state == 2) {
